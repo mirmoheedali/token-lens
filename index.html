@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Lens – see how a language model reads your text</title>
+<meta name="description" content="Paste any text and see it split into tokens, the pieces a language model actually reads.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E8EDF2; --panel:#F7F9FB; --ink:#16212C; --muted:#56657A; --line:#C5CFDA; --accent:#2F5BEA;
+  --t1:#FFD98A; --t2:#A5DCC8; --t3:#AFC8F7; --t4:#F5B3C1; --t5:#CDBDF3;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#121A23; --panel:#1B2632; --ink:#E7EDF4; --muted:#93A3B8; --line:#2E3B4A; --accent:#7C9BFF;
+    --t1:#7A6320; --t2:#25624E; --t3:#2F4F8C; --t4:#7D3B4B; --t5:#58458F;}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 var(--body)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:60rem;margin:0 auto;padding:0 1.25rem}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 0}
+.logo{font:800 1.25rem var(--display);letter-spacing:-.01em}
+header.top a{font-weight:500;text-decoration:none}
+header.top a:hover{text-decoration:underline}
+
+h1{font:800 clamp(2.4rem,7vw,4.5rem)/1.02 var(--display);letter-spacing:-.03em;margin:2.5rem 0 1rem;max-width:14ch}
+.lede{font-size:1.2rem;color:var(--muted);max-width:42ch;margin:0 0 2rem}
+
+.lab{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lab label{display:block;padding:.9rem 1.1rem 0;font-weight:600}
+textarea{width:100%;min-height:8.5rem;border:0;background:transparent;color:inherit;font:inherit;padding:.5rem 1.1rem 1rem;resize:vertical}
+textarea:focus-visible{outline-offset:-3px}
+.presets{display:flex;flex-wrap:wrap;gap:.5rem;padding:0 1.1rem 1rem}
+.presets button{font:500 .9rem var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:.3rem .9rem;cursor:pointer}
+.presets button:hover{border-color:var(--accent)}
+.presets button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.out{border-top:1px solid var(--line);padding:1.1rem;min-height:7rem;font:500 1.05rem/2.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.out span{border-radius:4px;padding:.15rem 0;box-shadow:0 0 0 1px rgba(0,0,0,.04)}
+.out .empty{color:var(--muted);font-family:var(--body);font-weight:400}
+.stats{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid var(--line)}
+.stats div{flex:1 1 8rem;padding:.8rem 1.1rem;border-right:1px solid var(--line)}
+.stats div:last-child{border-right:0}
+.stats b{display:block;font:800 1.7rem/1.1 var(--display)}
+.stats small{color:var(--muted)}
+.note{color:var(--muted);font-size:.9rem;margin:.75rem 0 0}
+
+section{padding:4rem 0 0}
+h2{font:800 1.9rem/1.15 var(--display);letter-spacing:-.02em;margin:0 0 1rem;max-width:20ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:2rem}
+.cols h3{font:600 1.1rem var(--display);margin:0 0 .3rem}
+.cols p{margin:0;color:var(--muted)}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:1rem;overflow-x:auto;font-size:.92rem;line-height:1.5}
+footer{padding:4rem 0 2.5rem;color:var(--muted);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="logo">Token Lens</span>
+    <a href="https://github.com/your-username/token-lens">View on GitHub</a>
+  </header>
+
+  <main>
+    <h1>See how a model reads your text</h1>
+    <p class="lede">Language models don’t read words. They read tokens. Paste anything below and watch it split.</p>
+
+    <div class="lab">
+      <label for="input">Your text</label>
+      <textarea id="input" spellcheck="false"></textarea>
+      <div class="presets" role="group" aria-label="Example texts">
+        <button type="button" data-k="prose" aria-pressed="true">Plain English</button>
+        <button type="button" data-k="code" aria-pressed="false">Code</button>
+        <button type="button" data-k="numbers" aria-pressed="false">Numbers</button>
+        <button type="button" data-k="rare" aria-pressed="false">Rare words</button>
+      </div>
+      <div class="out" id="out" aria-live="polite"></div>
+      <div class="stats">
+        <div><b id="sTok">0</b><small>tokens</small></div>
+        <div><b id="sWord">0</b><small>words</small></div>
+        <div><b id="sChar">0</b><small>characters</small></div>
+        <div><b id="sRatio">–</b><small>characters per token</small></div>
+      </div>
+    </div>
+    <p class="note">This is an approximation built for learning. Real tokenizers (BPE) differ by model.</p>
+
+    <section>
+      <h2>Why token counts matter</h2>
+      <div class="cols">
+        <div><h3>Cost</h3><p>APIs bill per token, so a long prompt costs more than a short one.</p></div>
+        <div><h3>Context</h3><p>Every model has a limit on how many tokens it can hold at once.</p></div>
+        <div><h3>Quirks</h3><p>Rare words and numbers split into many pieces, which is why models can stumble on them.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Run it yourself</h2>
+      <pre><code>git clone https://github.com/your-username/token-lens.git
+cd token-lens
+open index.html</code></pre>
+    </section>
+  </main>
+
+  <footer>Built with plain HTML, CSS and JavaScript. No build step, no dependencies.</footer>
+</div>
+
+<script>
+const samples = {
+  prose: "The quick brown fox jumps over the lazy dog. Language models read text as tokens, not words.",
+  code: "function add(a, b) {\n  return a + b;\n}\nconsole.log(add(2, 40));",
+  numbers: "Call 9876543210 before 12/14/2026 to confirm order #4815162342.",
+  rare: "Pneumonoultramicroscopic antidisestablishmentarianism, Khammam, Telangana."
+};
+const input = document.getElementById("input");
+const out = document.getElementById("out");
+
+// Rough tokenizer: words, short digit groups, punctuation; long words break into chunks.
+function tokenize(text){
+  const parts = text.match(/\s?[A-Za-z]+|\s?\d{1,3}|\s?[^\sA-Za-z\d]|\s+/g) || [];
+  const tokens = [];
+  for (const p of parts){
+    const lead = /^\s/.test(p) && p.trim() ? p[0] : "";
+    const core = lead ? p.slice(1) : p;
+    if (/^[A-Za-z]+$/.test(core) && core.length > 7){
+      for (let i = 0; i < core.length; i += 4){
+        tokens.push((i === 0 ? lead : "") + core.slice(i, i + 4));
+      }
+    } else tokens.push(p);
+  }
+  return tokens;
+}
+
+function render(){
+  const text = input.value;
+  const tokens = tokenize(text);
+  out.textContent = "";
+  if (!tokens.length){
+    const e = document.createElement("span");
+    e.className = "empty";
+    e.style.boxShadow = "none";
+    e.textContent = "Type or paste text above to see its tokens.";
+    out.appendChild(e);
+  }
+  tokens.forEach((t, i) => {
+    const s = document.createElement("span");
+    s.style.background = "var(--t" + (i % 5 + 1) + ")";
+    s.textContent = t;
+    out.appendChild(s);
+  });
+  const words = (text.trim().match(/\S+/g) || []).length;
+  document.getElementById("sTok").textContent = tokens.length;
+  document.getElementById("sWord").textContent = words;
+  document.getElementById("sChar").textContent = text.length;
+  document.getElementById("sRatio").textContent = tokens.length ? (text.length / tokens.length).toFixed(1) : "–";
+}
+
+document.querySelectorAll(".presets button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".presets button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    input.value = samples[b.dataset.k];
+    render();
+  });
+});
+input.addEventListener("input", () => {
+  document.querySelectorAll(".presets button").forEach(x => x.setAttribute("aria-pressed", "false"));
+  render();
+});
+input.value = samples.prose;
+render();
+</script>
+</body>
+</html>
